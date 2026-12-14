@@ -52,6 +52,25 @@ jobs:
         run: npm ci
         working-directory: datafetcher
 
+      - name: Handle duplicate course extras
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          path = Path("datafetcher/src/helpers/insert.js")
+          source = path.read_text()
+          pattern = r"([ \t]*-- \$8\n[ \t]*\)\n)([ \t]*`\);)"
+          replacement = (
+              r"\1\t\tON CONFLICT (serial_no) DO UPDATE\n"
+              r"\t\t\tSET course_type = EXCLUDED.course_type\n\2"
+          )
+          updated, replacements = re.subn(pattern, replacement, source)
+          if replacements != 1:
+              raise SystemExit(f"Expected one course-extras insert, found {replacements}")
+          path.write_text(updated)
+          PY
+
       # 5. 抓取中央大學課程資料
       - name: Fetch Course Data
         run: npm run update
