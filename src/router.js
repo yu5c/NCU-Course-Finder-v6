@@ -15,7 +15,11 @@ const routes = [
 ];
 
 const router = VueRouter.createRouter({
-  history: VueRouter.createWebHistory(),
+  history: VueRouter.createWebHistory(
+    
+    import.meta.env.BASE_URL
+    
+  ),
   routes,
   scrollBehavior() {
     return { top: 0 };
