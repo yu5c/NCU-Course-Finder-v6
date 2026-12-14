@@ -64,8 +64,18 @@ function preprocessDepartments(departments, { courses }) {
 
 // eslint-disable-next-line import/prefer-default-export
 export async function fetchCourseData() {
-  let response = await fetch(import.meta.env.VITE_COURSE_DATA_URL);
-
+  
+  let dataUrl = new URL(
+    import.meta.env.VITE_COURSE_DATA_URL,
+    window.location.origin
+  );
+  dataUrl.searchParams.set(
+    '_',
+    Date.now().toString()
+  );
+  let response = await fetch(dataUrl, {
+    cache: 'no-store',
+  });
   if (!response.ok) {
     throw new Error(`${response.status} ${response.statusText}`);
   }
