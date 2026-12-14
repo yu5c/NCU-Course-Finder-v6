@@ -41,6 +41,27 @@ jobs:
           ref: master
           path: datafetcher
 
+      - name: Allow duplicate course extras
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("src/helpers/insert.js")
+          source = path.read_text()
+          start = source.index("export async function insertCourseExtra")
+          end = source.index("\n}", start)
+          function = source[start:end]
+          target = "\n\t\t)\n\t`);"
+          if function.count(target) != 1:
+              raise SystemExit("Could not locate course-extra INSERT statement")
+          function = function.replace(
+              target,
+              "\n\t\t) ON CONFLICT (serial_no) DO UPDATE\n"
+              "\t\t\tSET course_type = EXCLUDED.course_type\n\t`);",
+          )
+          path.write_text(source[:start] + function + source[end:])
+        working-directory: datafetcher
+
       # 3. 安裝 Node.js
       - name: Setup Node.js
         uses: actions/setup-node@v4
