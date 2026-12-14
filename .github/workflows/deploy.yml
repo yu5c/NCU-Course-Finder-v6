@@ -1,14 +1,9 @@
 
-name: Update NCU Courses and Deploy
+name: Deploy NCU Course Finder
 
 on:
   push:
-    branches:
-      - master
-
-  schedule:
-    - cron: "5 1,4,7,10,13,16,19,22 * * *"
-
+    branches: ["master"]
   workflow_dispatch:
 
 permissions:
@@ -17,11 +12,44 @@ permissions:
   id-token: write
 
 concurrency:
-  group: github-pages
+  group: pages
   cancel-in-progress: true
 
 jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 18
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v6
+
+      - name: Build website
+        run: npm run build
+        env:
+          VITE_APP_TITLE: "My NCU Course Finder"
+          VITE_COURSE_DATA_URL: "https://raw.githubusercontent.com/yu5c/NCU-Course-Finder-DataFetcher-v2/master/data/dynamic/all.json"
+          VITE_GTAG_ID: ""
+          VITE_FREE_COUNTER_IMG_SRC: ""
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: ./dist
+
   deploy:
+    needs: build
     runs-on: ubuntu-latest
 
     environment:
@@ -29,65 +57,6 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
-      # 1. 取得自己的前端專案
-      - name: Checkout Frontend
-        uses: actions/checkout@v4
-
-      # 2. 取得自己的 DataFetcher 專案
-      - name: Checkout DataFetcher
-        uses: actions/checkout@v4
-        with:
-          repository: yu5c/NCU-Course-Finder-DataFetcher-v2
-          ref: master
-          path: datafetcher
-
-      # 3. 安裝 Node.js
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 18
-
-      # 4. 安裝資料抓取程式
-      - name: Install DataFetcher
-        run: npm ci
-        working-directory: datafetcher
-
-      # 5. 抓取中央大學課程資料
-      - name: Fetch Course Data
-        run: npm run update
-        working-directory: datafetcher
-
-      # 6. 把課程 JSON 放進前端
-      - name: Copy Course JSON
-        run: |
-          mkdir -p public/data
-          cp datafetcher/data/dynamic/all.json public/data/all.json
-          test -s public/data/all.json
-
-      # 7. 安裝前端依賴
-      - name: Install Frontend
-        run: npm ci
-
-      # 8. 建置網站
-      - name: Build Website
-        run: npm run build
-        env:
-          VITE_APP_TITLE: NCU Course Finder Personal
-          VITE_COURSE_DATA_URL: /NCU-Course-Finder-v6/data/all.json
-          VITE_GTAG_ID: ""
-          VITE_FREE_COUNTER_IMG_SRC: ""
-
-      # 9. 設定 GitHub Pages
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
-
-      # 10. 上傳網站成品
-      - name: Upload Pages Artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: ./dist
-
-      # 11. 發布網站
-      - name: Deploy Pages
+      - name: Deploy
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
